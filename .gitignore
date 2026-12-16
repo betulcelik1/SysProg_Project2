@@ -1,0 +1,5 @@
+*.o
+/minishell
+/tests/probe
+/results/
+*.exe
