@@ -1,0 +1,31 @@
+name: Student 1 Linux checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make clean all 2>&1 | tee build.log
+        shell: bash
+      - run: make test 2>&1 | tee tests.log
+        shell: bash
+      - run: make experiment
+        if: always()
+      - name: Export the E1 report
+        run: |
+          cd results/E1-*
+          google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="$PWD/Student1_Report.pdf" "file://$PWD/Student1_Report.html"
+          test -s Student1_Report.pdf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: student1-results
+          path: |
+            build.log
+            tests.log
+            results/
