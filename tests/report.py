@@ -23,8 +23,8 @@ for row in rows:
     bars += f'<div>{key} <i style="width:{max(0,size)*5}%"></i> {size} B</div>'
 env = escape('\n'.join(Path('environment.txt').read_text().splitlines()[:6]))
 page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><title>E1 • Mini-shell</title>
-<style>@page{{size:A4;margin:15mm}} body{{max-width:780px;margin:auto;color:#152c45;font:14px/1.4 Arial,sans-serif}}
-h1{{font-size:25px}} h2{{font-size:16px;color:#006861;margin-bottom:3px}} p{{margin:4px 0 9px}}
+<style>@page{{size:A4;margin:13mm}} body{{max-width:780px;margin:auto;color:#152c45;font:13px/1.3 Arial,sans-serif}}
+h1{{font-size:25px}} h2{{margin-top:10px;font-size:16px;color:#006861;margin-bottom:3px}} p{{margin:4px 0 9px}}
 table{{width:100%;border-collapse:collapse;font-size:13px}} td,th{{padding:4px;border-bottom:1px solid #adbfca;text-align:left}}
 i{{display:inline-block;border-top:9px solid #00877a;margin:0 9px}}pre{{font-size:11px;white-space:pre-wrap}}
 </style><h1>Mini-shell and redirection order</h1>
