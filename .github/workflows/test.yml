@@ -5,7 +5,7 @@ permissions:
 jobs:
   shell:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
         with:
@@ -18,11 +18,24 @@ jobs:
         if: always()
       - name: Export the E1 and E2/E3 reports
         run: |
+          export_pdf() {
+            local dir="$1" html="$2" pdf="$3"
+            local profile
+            profile=$(mktemp -d)
+            (
+              cd "$dir"
+              timeout 30 google-chrome --headless --disable-gpu --no-sandbox \
+                --disable-dev-shm-usage --user-data-dir="$profile" \
+                --no-pdf-header-footer --print-to-pdf="$PWD/$pdf" "file://$PWD/$html" || true
+              test -s "$PWD/$pdf"
+            )
+            rm -rf "$profile"
+          }
           for d in results/E1-*; do
-            (cd "$d" && google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="$PWD/Student1_Report.pdf" "file://$PWD/Student1_Report.html" && test -s Student1_Report.pdf)
+            export_pdf "$d" "Student1_Report.html" "Student1_Report.pdf"
           done
           for d in results/E2_E3-*; do
-            (cd "$d" && google-chrome --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="$PWD/Student2_Report.pdf" "file://$PWD/Student2_Report.html" && test -s Student2_Report.pdf)
+            export_pdf "$d" "Student2_Report.html" "Student2_Report.pdf"
           done
       - uses: actions/upload-artifact@v6
         if: always()
