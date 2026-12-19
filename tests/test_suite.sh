@@ -3,7 +3,7 @@ set -eu
 export LC_ALL=C
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+trap 'chmod -R u+rwx -- "$tmp" 2>/dev/null || true; rm -rf -- "$tmp"' EXIT
 cd "$tmp"
 cp "$root/tests/probe" .
 n=0
@@ -81,4 +81,49 @@ start "exit stops the loop"
 run 'echo before' 'exit' 'echo after'
 same stdout $'before\n'
 pass
+start "myls -F classifies regular, dir, symlink, executable and sorts output"
+mkdir -p ls_dir/beta_dir
+printf 'hello\n' > ls_dir/alpha.txt
+printf '#!/bin/sh\nexit 0\n' > ls_dir/exec_bin
+chmod +x ls_dir/exec_bin
+ln -s alpha.txt ls_dir/link_to_alpha
+printf 'secret\n' > ls_dir/.hidden
+run 'myls -F ls_dir'
+same stdout $'alpha.txt\nbeta_dir/\nexec_bin*\nlink_to_alpha@\n'
+test ! -s stderr
+pass
+start "myls -F works with output redirection and recovers on missing directory"
+run 'myls -F ls_dir > ls_out.txt' 'myls -F missing_dir_88991' 'echo recovered'
+same ls_out.txt $'alpha.txt\nbeta_dir/\nexec_bin*\nlink_to_alpha@\n'
+same stdout $'recovered\n'
+test -s stderr
+pass
+start "mydu avoids double counting hard links and ignores symlink cycles"
+mkdir -p du_tree/sub
+printf '%01024d' 0 > du_tree/file1.bin
+printf '%02048d' 0 > du_tree/sub/file2.bin
+ln du_tree/file1.bin du_tree/sub/file1_hardlink.bin
+ln -s .. du_tree/sub/loop_link
+ln -s ../file1.bin du_tree/sub/file_symlink
+run 'mydu du_tree'
+same stdout $'3072 bytes (3.00 KiB)\tdu_tree\n'
+test ! -s stderr
+pass
+start "mydu -n disables hard-link tracking for E3 comparison"
+run 'mydu -n du_tree'
+same stdout $'4096 bytes (4.00 KiB)\tdu_tree\n'
+test ! -s stderr
+pass
+if [ "$(id -u)" -ne 0 ]; then
+    start "mydu reports unreadable subdirectory and continues traversal"
+    mkdir -p du_err/secret
+    printf '%01024d' 0 > du_err/ok.bin
+    printf '%01024d' 0 > du_err/secret/hidden.bin
+    chmod 000 du_err/secret
+    run 'mydu du_err' 'echo recovered'
+    chmod 700 du_err/secret
+    same stdout $'1024 bytes (1.00 KiB)\tdu_err\nrecovered\n'
+    test -s stderr
+    pass
+fi
 echo "$n checks passed"

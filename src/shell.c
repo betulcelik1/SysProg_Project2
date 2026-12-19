@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "dir_manager.h"
 #include "redirection.h"
 #include <ctype.h>
 #include <errno.h>
@@ -127,6 +128,18 @@ static int execute(Command *cmd)
         if (apply_redirects(cmd->ops, cmd->count) < 0)
             _exit(1);
         /* Team modules can dispatch here before external command lookup. */
+        if (!strcmp(cmd->argv[0], "myls")) {
+            int rc = cmd_myls((int)cmd->argc, cmd->argv);
+            fflush(stdout);
+            fflush(stderr);
+            _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "mydu")) {
+            int rc = cmd_mydu((int)cmd->argc, cmd->argv);
+            fflush(stdout);
+            fflush(stderr);
+            _exit(rc);
+        }
         if (!strcmp(cmd->argv[0], "exit"))
             _exit(0);
         execvp(cmd->argv[0], cmd->argv);

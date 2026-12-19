@@ -3,7 +3,7 @@ CPPFLAGS = -Iinclude -D_POSIX_C_SOURCE=200809L
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2
 OBJ = $(patsubst %.c,%.o,$(wildcard src/*.c))
 
-.PHONY: all clean test experiment
+.PHONY: all clean test experiment experiment-e1 experiment-s2
 all: minishell
 
 minishell: $(OBJ)
@@ -18,8 +18,13 @@ tests/probe: tests/probe.c
 test: minishell tests/probe
 	bash tests/test_suite.sh
 
-experiment: minishell tests/probe
+experiment-e1: minishell tests/probe
 	bash tests/e1.sh
+
+experiment-s2: minishell
+	bash tests/e2_e3.sh
+
+experiment: experiment-e1 experiment-s2
 
 clean:
 	rm -f src/*.o minishell tests/probe
