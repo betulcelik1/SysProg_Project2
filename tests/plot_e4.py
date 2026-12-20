@@ -1,19 +1,19 @@
 import os
 import matplotlib.pyplot as plt
 
-# E4 mean real time (s) from 20 MiB random-data benchmark (3 runs each)
+# E4 mean real time (s) from 20 MiB random-data benchmark (3 runs each - updated run)
 buf_labels = ["1 B / char", "128 B", "1 KiB", "8 KiB", "64 KiB"]
 x = list(range(len(buf_labels)))
 
-syscall_real = [74.78, 0.65, 0.16, 0.06, 0.04]
-stdio_real = [0.32, 0.11, 0.08, 0.08, 0.04]
+syscall_real = [27.31, 0.24, 0.06, 0.02, 0.01]
+stdio_real = [0.13, 0.04, 0.02, 0.03, 0.02]
 
 plt.figure(figsize=(8, 4.8))
 plt.plot(x, syscall_real, marker="o", linewidth=2.2, label="System call (read/write)")
 plt.plot(x, stdio_real, marker="s", linewidth=2.2, label="stdio (fgetc/fputc & fread/fwrite)")
 
-sys_offsets = [(0, 10), (16, 6), (0, 10), (0, -15), (0, 10)]
-stdio_offsets = [(0, -15), (0, -15), (0, -15), (0, 10), (0, -15)]
+sys_offsets = [(0, 10), (16, 6), (0, 10), (0, -15), (0, -15)]
+stdio_offsets = [(0, -15), (0, -15), (0, -15), (0, 10), (0, 10)]
 
 for xi, yi, off in zip(x, syscall_real, sys_offsets):
     plt.annotate(f"{yi:.2f}s", (xi, yi), textcoords="offset points", xytext=off, ha="center", fontsize=8.5)
@@ -21,7 +21,7 @@ for xi, yi, off in zip(x, stdio_real, stdio_offsets):
     plt.annotate(f"{yi:.2f}s", (xi, yi), textcoords="offset points", xytext=off, ha="center", fontsize=8.5)
 
 plt.yscale("log")
-plt.ylim(0.02, 160)
+plt.ylim(0.005, 80)
 plt.xticks(x, buf_labels)
 plt.xlabel("Buffer Size")
 plt.ylabel("Mean Real Time (s) [log scale]")
