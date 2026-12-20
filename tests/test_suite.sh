@@ -126,4 +126,23 @@ if [ "$(id -u)" -ne 0 ]; then
     test -s stderr
     pass
 fi
+start "mylink, mysymlink, myreadlink, mychmod, myumask and myunlink"
+printf 'hello link\n' > orig.txt
+run 'mylink orig.txt hard.txt' 'mysymlink orig.txt sym.txt' 'myreadlink sym.txt' 'mychmod 600 orig.txt' 'myumask 027' 'myunlink hard.txt'
+test ! -e hard.txt
+grep -q '^orig.txt$' stdout
+grep -q 'created_mode=0640' stdout
+test "$(stat -c '%a' orig.txt)" = "600"
+test ! -s stderr
+pass
+
+start "mycat_bench produces identical copies across all methods"
+dd if=/dev/zero of=bench_src.bin bs=1024 count=64 2>/dev/null
+run 'mycat_bench bench_src.bin bench_dst_sys.bin sys_buf 8192' 'mycat_bench bench_src.bin bench_dst_stdio.bin stdio_buf 8192' 'mycat_bench bench_src.bin bench_dst_byte.bin sys_byte' 'mycat_bench bench_src.bin bench_dst_char.bin stdio_char'
+cmp bench_src.bin bench_dst_sys.bin
+cmp bench_src.bin bench_dst_stdio.bin
+cmp bench_src.bin bench_dst_byte.bin
+cmp bench_src.bin bench_dst_char.bin
+test ! -s stderr
+pass
 echo "$n checks passed"
