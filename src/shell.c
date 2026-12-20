@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "dir_manager.h"
+#include "file_ops.h"
 #include "redirection.h"
 #include <ctype.h>
 #include <errno.h>
@@ -139,6 +140,34 @@ static int execute(Command *cmd)
             fflush(stdout);
             fflush(stderr);
             _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "mylink")) {
+            int rc = cmd_mylink((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "mysymlink")) {
+            int rc = cmd_mysymlink((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "myreadlink")) {
+            int rc = cmd_myreadlink((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "mychmod")) {
+            int rc = cmd_mychmod((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "myumask")) {
+            int rc = cmd_myumask((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "myunlink")) {
+            int rc = cmd_myunlink((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
+        }
+        if (!strcmp(cmd->argv[0], "mycat_bench")) {
+            int rc = cmd_mycat_bench((int)cmd->argc, cmd->argv);
+            fflush(stdout); fflush(stderr); _exit(rc);
         }
         if (!strcmp(cmd->argv[0], "exit"))
             _exit(0);
