@@ -1,11 +1,11 @@
-name: Student 1 Linux checks
+name: SysProg Project 2 Linux CI
 on: [push, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  shell:
+  build-and-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -14,33 +14,12 @@ jobs:
         shell: bash
       - run: make test 2>&1 | tee tests.log
         shell: bash
-      - run: make experiment
+      - run: make experiment-e1 && make experiment-s2
         if: always()
-      - name: Export the E1 and E2/E3 reports
-        run: |
-          export_pdf() {
-            local dir="$1" html="$2" pdf="$3"
-            local profile
-            profile=$(mktemp -d)
-            (
-              cd "$dir"
-              timeout 30 google-chrome --headless --disable-gpu --no-sandbox \
-                --disable-dev-shm-usage --user-data-dir="$profile" \
-                --no-pdf-header-footer --print-to-pdf="$PWD/$pdf" "file://$PWD/$html" || true
-              test -s "$PWD/$pdf"
-            )
-            rm -rf "$profile"
-          }
-          for d in results/E1-*; do
-            export_pdf "$d" "Student1_Report.html" "Student1_Report.pdf"
-          done
-          for d in results/E2_E3-*; do
-            export_pdf "$d" "Student2_Report.html" "Student2_Report.pdf"
-          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: student1-results
+          name: ci-results
           path: |
             build.log
             tests.log

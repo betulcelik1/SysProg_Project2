@@ -145,4 +145,11 @@ cmp bench_src.bin bench_dst_byte.bin
 cmp bench_src.bin bench_dst_char.bin
 test ! -s stderr
 pass
+start "open file descriptor remains readable after unlink"
+"$root/tests/unlink_open_test" > unlink_out 2> stderr
+grep -q 'still readable after unlink' unlink_out
+test ! -e unlink_demo.tmp
+test ! -s stderr
+pass
+
 echo "$n checks passed"

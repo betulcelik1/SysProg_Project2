@@ -1,77 +1,103 @@
-# SysProg Project 2
+# SysProg Project 2 — Custom Mini-Shell and File System Analysis Tool
 
-Linux/POSIX mini-shell and file system analysis project in C. This revision contains
-the Student 1 module (mini-shell and redirection), the Student 2 module (directory
-traversal and inode analysis), and the shared entry point. Link operations and the
-copy benchmark belong to Student 3.
+Modular C11/POSIX application developed on Linux for Sakarya University Software Engineering Department (2026–2027 System Programming Term Project 2). It integrates an interactive mini-shell with ordered file-descriptor redirection, directory/inode analysis tools, file/link management utilities, and a four-method I/O buffering benchmark.
 
-## Build and run
+## Team Modules
+- **Student 1 — Mini-Shell & Redirection (`src/shell.c`, `src/redirection.c`):** Interactive command loop, whitespace/quote-aware argument parsing, `fork()`/`execvp()`/`waitpid()` execution, and left-to-right `dup2()` redirection (`>`, `>>`, `<`, `2>`, `2>&1`, `N>`). Investigates **RQ1** and **H4** (Experiment E1).
+- **Student 2 — Directory Traversal & Inode Analysis (`src/dir_manager.c`):** `myls -F` (`lstat()`, type suffixes `/`, `@`, `*`, lexicographical sort) and `mydu [-n]` (recursive logical `st_size` sum, `.`/`..` skipping, no symlink following, `(st_dev, st_ino)` tracking for hard links and directory cycles, bounded `DIR*` streams). Investigates **RQ2**, **RQ3**, and **H3** (Experiments E2 & E3).
+- **Student 3 — File/Link Operations & I/O Benchmark (`src/file_ops.c`):** `mylink`, `mysymlink`, `myreadlink`, `mychmod`, `myumask`, `myunlink`, open-fd `unlink()` verification (`tests/unlink_open_test.c`), and `mycat_bench` comparing byte-level syscalls, buffered syscalls, char-level `stdio`, and buffered `stdio`. Investigates **RQ4**, **H1**, and **H2** (Experiment E4).
 
-On Ubuntu use GCC, GNU Make, Bash, coreutils and Python 3 (only for E1 reporting).
-Run these commands at the repository root.
+## Build and Run
+
+Requirements on Ubuntu/Linux: `gcc`, `make`, `bash`, `coreutils`, `time` (`/usr/bin/time`), and `python3` (for experiment reports/plots).
 
 ```sh
 make clean
 make
-make test
-make experiment
 ./minishell
 ```
 
-Try these inside minishell in a fresh working directory at the project root,
-using unused filenames. The probe is built by make test or make experiment.
+The build uses `-std=c11 -Wall -Wextra -Wpedantic -O2` and produces the `minishell` executable with zero compiler warnings. `make clean` removes object files, `minishell`, and test binaries while preserving experiment outputs.
+
+## Supported Commands & Redirection Examples
 
 ```sh
+# External commands & ordered redirections
 echo "hello world" > demo.txt
 echo again >> demo.txt
 cat < demo.txt
 ./tests/probe 2> errors.txt
 ./tests/probe > a.txt 2>&1
-cat a.txt
 ./tests/probe 2>&1 > b.txt
-cat b.txt
-./tests/probe 3 3> fd.txt
-cat fd.txt
-myls -F
-mydu .
-mydu -n .
+./tests/probe 3 3> fd3.txt
+
+# Directory & inode analysis
+myls -F [directory]
+mydu [directory]
+mydu -n [directory]
+
+# File & link operations
+mylink source target
+mysymlink target link_name
+myreadlink link_name
+mychmod 600 file
+myumask 027
+myunlink file
+
+# I/O buffering benchmark
+mycat_bench source target                          # runs all methods to separate targets
+mycat_bench source target sys_byte                 # 1-byte read/write
+mycat_bench source target sys_buf 8192             # buffered read/write
+mycat_bench source target stdio_char               # fgetc/fputc
+mycat_bench source target stdio_buf 8192           # fread/fwrite
+
+# Exit the shell
 exit
 ```
 
-The shell groups single- and double-quoted text, keeps empty quoted arguments,
-and processes <, >, >>, 2>, 2>&1 and N> from left to right. An unquoted number
-immediately before > selects a descriptor. Use a space in `echo 42 > file` to print 42.
-Use Ctrl+D or exit to leave. Pipes, background jobs, escaping, globbing, expansion,
-multiline quoting and built-ins such as cd are outside this implementation.
-Do not use the same file as input and output.
+## Automated Tests and Experiments
 
-## Tests and evidence
+```sh
+make test           # Runs all 10 mandatory scenarios (28 checks) in a temporary directory
+make experiment-e1  # Experiment E1: redirection order (results/E1-*)
+make experiment-s2  # Experiments E2 & E3: traversal scaling and hard-link inode tracking (results/E2_E3-*)
+make experiment-e4  # Experiment E4: 20 MiB 4-method I/O benchmark (3 repetitions)
+make experiment     # Runs E1, E2/E3, and E4
+```
 
-`make test` runs cases 1–7 of the assignment plus parser, redirection, directory
-classification, inode tracking and error-recovery checks in a temporary directory.
-A failure names the case and returns a nonzero status.
-`make experiment` runs both `experiment-e1` (`results/E1-*` with `Student1_Report.html`)
-and `experiment-s2` (`results/E2_E3-*` with `e2.csv`, `e3.csv`, `environment.txt` and
-`Student2_Report.html`). Open the HTML reports and print to PDF (A4, no browser headers).
-Keep all CSVs, `environment.txt` files and raw E1 run folders. A missing E1 file is
-recorded as -1 bytes. The generated sections are intended for the team's combined report.
-Renumber tables and figures during integration. `make clean` preserves experiment evidence.
+## Known Limitations
+- Pipes (`|`), background execution (`&`), job control, environment variable expansion, globbing, backslash escaping, multiline quotes, and `cd` are outside the mandatory project scope.
+- `myumask` executes in a child process to demonstrate the mask effect on newly created files without altering the parent shell's persistent process state.
+- Source and target files must be kept distinct in copy and redirection operations (e.g., never run `cat out.txt >> out.txt`).
+- Timing in E4 uses `/usr/bin/time -p` (0.01 s resolution), so sub-10 ms buffered copies can round to `0.00`–`0.01` s.
 
-## Student 2 notes (`myls` and `mydu`)
-
-- `myls [-F] [directory]` lists non-hidden entries sorted lexicographically with `strcmp()`
-  and uses `lstat()` so symbolic links are labeled `@` without following targets (`/` for
-  directories, `*` for executable regular files).
-- `mydu [-n] [directory]` computes total logical size (`st_size`) of regular files in bytes
-  and KiB/MiB. It skips `.` and `..`, does not follow symbolic links, tracks visited
-  `(st_dev, st_ino)` pairs for both regular files and directories, and closes each `DIR*`
-  stream before descending into subdirectories. Pass `-n` to disable hard-link tracking
-  for Experiment E3.
-
-## Integration
-
-Keep one main function. Add module sources in src and headers in include.
-Dispatch team commands inside execute() after apply_redirects() and before execvp().
-Flush buffered output before using _exit() for an internal command. Any persistent
-parent state such as umask needs a parent-side implementation. Extend tests/test_suite.sh
-with cases 6–10 and combine all sections in doc/Project_Report.pdf before submission.
+## Project Structure
+```text
+SysProg_Project2/
+├── Makefile
+├── README.md
+├── doc/
+│   ├── Project_Report.pdf
+│   └── e4_benchmark.png
+├── include/
+│   ├── shell.h
+│   ├── redirection.h
+│   ├── dir_manager.h
+│   └── file_ops.h
+├── src/
+│   ├── main.c
+│   ├── shell.c
+│   ├── redirection.c
+│   ├── dir_manager.c
+│   └── file_ops.c
+└── tests/
+    ├── test_suite.sh
+    ├── probe.c
+    ├── unlink_open_test.c
+    ├── e1.sh
+    ├── e2_e3.sh
+    ├── e4.sh
+    ├── report.py
+    ├── report_s2.py
+    └── plot_e4.py
+```
